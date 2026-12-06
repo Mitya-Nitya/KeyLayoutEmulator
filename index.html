@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeyLayoutEmulator — Portable World Keyboard Layout Emulator for Windows</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2f7;
+      --border: #dde3ec;
+      --text: #151922;
+      --text-muted: #5a6475;
+      --accent: #0078d4;
+      --accent-hover: #0066b8;
+      --accent-soft: rgba(0, 120, 212, 0.12);
+      --badge-off: #4a505a;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+    [data-theme="dark"] {
+      --bg: #121418;
+      --surface: #1b1f26;
+      --surface-alt: #232832;
+      --border: #2e3440;
+      --text: #f1f5f9;
+      --text-muted: #9aa5b5;
+      --accent: #2b8fe5;
+      --accent-hover: #47a0ec;
+      --accent-soft: rgba(43, 143, 229, 0.16);
+      --badge-off: #4a505a;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Yu Gothic UI", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      transition: background 0.2s, color 0.2s;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      font-weight: 700; font-size: 1.15rem; color: var(--text);
+    }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: var(--accent); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.9rem; letter-spacing: 0.5px;
+      box-shadow: 0 4px 12px rgba(0, 120, 212, 0.3);
+    }
+    .nav-controls { display: flex; align-items: center; gap: 10px; }
+    .lang-wrap {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 12px;
+      font-size: 0.88rem; font-weight: 600;
+    }
+    .lang-wrap select {
+      background: transparent; color: var(--text); border: none;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; outline: none;
+    }
+    .lang-wrap select option { background: var(--surface); color: var(--text); }
+    .theme-btn {
+      background: var(--surface-alt); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 12px; cursor: pointer; font-size: 0.9rem;
+    }
+    .theme-btn:hover { border-color: var(--accent); }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; align-items: center;
+    }
+    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 48px 0 36px; } }
+    .pill {
+      display: inline-block; background: var(--accent-soft); color: var(--accent);
+      font-weight: 700; font-size: 0.82rem; padding: 6px 14px; border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.18; margin-bottom: 18px; letter-spacing: -0.02em; }
+    .hero p { font-size: 1.08rem; color: var(--text-muted); margin-bottom: 28px; max-width: 580px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 24px; border-radius: 10px; font-weight: 700; font-size: 0.98rem;
+      cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 8px 20px rgba(0, 120, 212, 0.25); }
+    .btn-primary:hover { background: var(--accent-hover); text-decoration: none; transform: translateY(-1px); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); text-decoration: none; }
+
+    /* Interactive Demo Card */
+    .demo-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 28px; box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .tray-sim {
+      display: inline-flex; align-items: center; gap: 16px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 22px; margin-bottom: 18px;
+      cursor: pointer; user-select: none; transition: transform 0.12s;
+    }
+    .tray-sim:active { transform: scale(0.97); }
+    .tray-icon {
+      width: 48px; height: 48px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 1.35rem;
+      background: var(--badge-off); transition: background 0.2s;
+    }
+    .tray-icon.on { background: var(--accent); }
+    .tray-status { text-align: start; }
+    .tray-status strong { display: block; font-size: 1rem; }
+    .tray-status span { font-size: 0.85rem; color: var(--text-muted); }
+    .sample-box {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; font-family: Consolas, monospace;
+      font-size: 1.05rem; margin-top: 10px;
+    }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .section-title { font-size: 1.7rem; margin-bottom: 10px; }
+    .section-sub { color: var(--text-muted); margin-bottom: 28px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 900px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .grid-3 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+    }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .card p { font-size: 0.93rem; color: var(--text-muted); }
+
+    /* Layouts Grid */
+    .layout-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px;
+    }
+    .layout-chip {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: border-color 0.15s, transform 0.12s;
+    }
+    .layout-chip:hover, .layout-chip.active { border-color: var(--accent); transform: translateY(-1px); }
+    .layout-chip.active { background: var(--accent-soft); }
+    .chip-code {
+      min-width: 36px; height: 36px; border-radius: 8px;
+      background: var(--accent); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.85rem;
+    }
+    .chip-name { font-size: 0.9rem; font-weight: 600; }
+
+    /* Steps */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--accent); color: #fff; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px; color: var(--text-muted); font-size: 0.9rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <span class="brand-badge">KL</span>
+        <span>KeyLayoutEmulator</span>
+      </div>
+      <div class="nav-controls">
+        <label class="lang-wrap" for="langSelect">
+          <span>Language</span>
+          <select id="langSelect" aria-label="Language"></select>
+        </label>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle theme">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <span class="pill" data-i18n="pill"></span>
+        <h1 data-i18n="heroTitle"></h1>
+        <p data-i18n="heroDesc"></p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/Mitya-Nitya/KeyLayoutEmulator/releases/latest/download/KeyLayoutEmulator-portable.zip" download data-i18n="btnDownload"></a>
+          <a class="btn btn-secondary" href="#layouts" data-i18n="btnExplore"></a>
+        </div>
+      </div>
+      <div class="demo-card">
+        <div class="tray-sim" id="traySim" role="button" tabindex="0">
+          <div class="tray-icon" id="simBadge">JP</div>
+          <div class="tray-status">
+            <strong id="simState"></strong>
+            <span id="simHint"></span>
+          </div>
+        </div>
+        <div style="font-size:0.86rem;color:var(--text-muted)" data-i18n="demoClickHint"></div>
+        <div class="sample-box" id="sampleBox"></div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title" data-i18n="featuresTitle"></h2>
+      <p class="section-sub" data-i18n="featuresSub"></p>
+      <div class="grid-3">
+        <div class="card"><h3 data-i18n="f1Title"></h3><p data-i18n="f1Desc"></p></div>
+        <div class="card"><h3 data-i18n="f2Title"></h3><p data-i18n="f2Desc"></p></div>
+        <div class="card"><h3 data-i18n="f3Title"></h3><p data-i18n="f3Desc"></p></div>
+        <div class="card"><h3 data-i18n="f4Title"></h3><p data-i18n="f4Desc"></p></div>
+        <div class="card"><h3 data-i18n="f5Title"></h3><p data-i18n="f5Desc"></p></div>
+        <div class="card"><h3 data-i18n="f6Title"></h3><p data-i18n="f6Desc"></p></div>
+      </div>
+    </section>
+
+    <section id="layouts">
+      <h2 class="section-title" data-i18n="layoutsTitle"></h2>
+      <p class="section-sub" data-i18n="layoutsSub"></p>
+      <div class="layout-grid" id="layoutGrid"></div>
+    </section>
+
+    <section id="howto">
+      <h2 class="section-title" data-i18n="howTitle"></h2>
+      <p class="section-sub" data-i18n="howSub"></p>
+      <div class="steps">
+        <div class="card"><div class="step-num">1</div><h3 data-i18n="s1Title"></h3><p data-i18n="s1Desc"></p></div>
+        <div class="card"><div class="step-num">2</div><h3 data-i18n="s2Title"></h3><p data-i18n="s2Desc"></p></div>
+        <div class="card"><div class="step-num">3</div><h3 data-i18n="s3Title"></h3><p data-i18n="s3Desc"></p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>KeyLayoutEmulator — Portable Windows Utility (.NET Framework 4.x)</span>
+    <span data-i18n="footerNote"></span>
+  </footer>
+
+  <script>
+    const LAYOUTS = [
+      { id: "JIS", badge: "JP", sample: "@ [ ] : ^ ¥ _" },
+      { id: "US", badge: "US", sample: "@ [ ] ; ' \\ `" },
+      { id: "UK", badge: "UK", sample: "£ ¬ \" @ # ~" },
+      { id: "DE", badge: "DE", sample: "ß ä ö ü § QWERTZ" },
+      { id: "FR", badge: "FR", sample: "é è ç à ù AZERTY" },
+      { id: "ES", badge: "ES", sample: "ñ ¡ ¿ ç ª º" },
+      { id: "IT", badge: "IT", sample: "è é ò à ù §" },
+      { id: "SE", badge: "SE", sample: "å ä ö ¤ § ½" },
+      { id: "BR", badge: "BR", sample: "ç ´ ~ ¨ ABNT2" },
+      { id: "RU", badge: "RU", sample: "й ц у к е н №" },
+      { id: "KR", badge: "KR", sample: "ㅂ ㅈ ㄷ ㄱ ㅅ ㅏ ㅣ" },
+      { id: "TH", badge: "TH", sample: "ก ข ฿ ๆ ๑ ๒ ๓" },
+      { id: "AR", badge: "AR", sample: "ض ص ث ق ف غ ع ؟" },
+      { id: "TW", badge: "TW", sample: "ㄅ ㄆ ㄇ ㄈ ˊ ˇ ˋ" },
+      { id: "CJ", badge: "CJ", sample: "日 月 金 木 水 火 土" },
+      { id: "DVORAK", badge: "DV", sample: "' , . p y f g c r l" },
+      { id: "COLEMAK", badge: "CM", sample: "q w f p g j l u y ;" }
+    ];
+
+    const I18N = {
+      en: {
+        native: "English", rtl: false,
+        pill: "Zero-Install · Portable Windows Tray App",
+        heroTitle: "Switch to any world keyboard layout in one click.",
+        heroDesc: "KeyLayoutEmulator detects your Windows default keyboard (US or JIS) at startup and lets you emulate 17 world layouts—including JIS, US, European, Korean, Thai, Arabic, Zhuyin, and Cangjie—without installing language packs.",
+        btnDownload: "Download KeyLayoutEmulator.exe", btnExplore: "Explore 17 Layouts",
+        demoClickHint: "Interactive preview: click the tray badge above or pick a layout below",
+        simOn: "Emulation: ON", simOff: "Emulation: OFF (Windows Default)", simShortcut: "Left-click or Ctrl + Alt + J",
+        featuresTitle: "Why KeyLayoutEmulator?", featuresSub: "Lightweight, silent, and built for everyday portable use.",
+        f1Title: "100% Portable", f1Desc: "Runs from a single ~103 KB executable. Settings are stored in KeyLayoutEmulator.ini right next to the app.",
+        f2Title: "Auto Layout Detection", f2Desc: "Automatically detects whether Windows uses US (101/102) or JIS (106/109) and picks the opposite layout by default.",
+        f3Title: "17 World Layouts", f3Desc: "Supports JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Zhuyin, Cangjie, Dvorak, and Colemak.",
+        f4Title: "13-Language UI", f4Desc: "Switch all menus, dialogs, and layout names via the Language menu—while keeping 'Language' in English.",
+        f5Title: "State Persistence", f5Desc: "Remembers your selected layout, ON/OFF state, UI language, and hotkey across restarts.",
+        f6Title: "Native Windows Theme", f6Desc: "Win32 tray menus and DWM title bars automatically follow Windows 10/11 Light and Dark modes.",
+        layoutsTitle: "Supported Keyboard Layouts", layoutsSub: "Click any layout to preview its characters in the simulator above.",
+        howTitle: "How to Use", howSub: "Ready in seconds—no installer or admin rights needed.",
+        s1Title: "Launch Portable EXE", s1Desc: "Place KeyLayoutEmulator.exe anywhere (even a USB drive) and run it.",
+        s2Title: "Toggle Anytime", s2Desc: "Left-click the tray icon or press Ctrl + Alt + J to turn emulation ON or OFF.",
+        s3Title: "Customize & Startup", s3Desc: "Right-click to choose a layout, switch Language, test keys, or enable Windows Startup.",
+        footerNote: "No installer · No external DLLs · Open & Portable",
+        layouts: ["Japanese (JIS 106/109)", "English - US", "English - UK", "German (QWERTZ)", "French (AZERTY)", "Spanish", "Italian", "Swedish / Finnish", "Portuguese (Brazil)", "Russian (JCUKEN)", "Korean (2-Set)", "Thai (Kedmanee)", "Arabic (101)", "Chinese - Zhuyin", "Chinese - Cangjie", "Dvorak", "Colemak"]
+      },
+      ja: {
+        native: "日本語", rtl: false,
+        pill: "インストール不要・完全ポータブル Windows 常駐アプリ",
+        heroTitle: "ワンクリックで世界各国のキーボード配列に切り替え。",
+        heroDesc: "KeyLayoutEmulator は起動時に Windows の標準配列（US または JIS）を自動検出し、言語パックの追加なしで JIS・US・欧州・韓国語・タイ語・アラビア語・注音・倉頡など 17 種類の配列を瞬時にエミュレートします。",
+        btnDownload: "KeyLayoutEmulator.exe をダウンロード", btnExplore: "対応 17 配列を見る",
+        demoClickHint: "デモ：上のトレイアイコンをクリック、または下の配列をクリックして体験できます",
+        simOn: "エミュレーション: ON", simOff: "エミュレーション: OFF (Windows標準)", simShortcut: "左クリック または Ctrl + Alt + J",
+        featuresTitle: "主な特長", featuresSub: "軽量・通知レス・インストール不要でどこでも使えます。",
+        f1Title: "完全ポータブル", f1Desc: "約 103 KB の単一実行ファイルのみで動作。設定は同じフォルダの KeyLayoutEmulator.ini に保存されます。",
+        f2Title: "標準配列を自動検出", f2Desc: "Windows が US (101/102) か JIS (106/109) かを起動時に自動判定し、反対側の配列を既定ターゲットにします。",
+        f3Title: "世界 17 配列に対応", f3Desc: "JIS・US・UK・独・仏・西・伊・瑞/芬・葡・露・韓・タイ・アラビア・注音・倉頡・Dvorak・Colemak を収録。",
+        f4Title: "13 言語 UI 切替", f4Desc: "メニューの Language から表示言語と配列名を 13 言語へ即座に切り替えられます。",
+        f5Title: "前回設定を引き継ぎ", f5Desc: "選択中の配列、ON/OFF 状態、言語、ホットキーを終了時に保存し、次回起動時に自動復元します。",
+        f6Title: "Windows テーマ準拠", f6Desc: "Win32 ネイティブメニューとタイトルバーが Windows 10/11 のダーク／ライトモードに自動追従します。",
+        layoutsTitle: "対応キーボード配列一覧", layoutsSub: "配列をクリックすると上のシミュレータに出力例を表示します。",
+        howTitle: "使い方", howSub: "管理者権限もインストーラーも不要。3 ステップですぐに使えます。",
+        s1Title: "EXE を起動", s1Desc: "KeyLayoutEmulator.exe を任意のフォルダや USB メモリに置いて実行します。",
+        s2Title: "ワンタッチ切替", s2Desc: "トレイアイコンの左クリック、または Ctrl + Alt + J で即座に ON / OFF を切り替えられます。",
+        s3Title: "配列選択・自動起動", s3Desc: "右クリックメニューから配列変更、Language 切替、動作テスト、スタートアップ登録が行えます。",
+        footerNote: "インストール不要 · 外部 DLL 不要 · ポータブル設計",
+        layouts: ["日本語 (JIS 106/109)", "英語 - アメリカ (US)", "英語 - イギリス (UK)", "ドイツ語 (QWERTZ)", "フランス語 (AZERTY)", "スペイン語", "イタリア語", "スウェーデン / フィンランド", "ポルトガル語 (ブラジル)", "ロシア語 (ЙЦУКЕН)", "韓国語 (2벌식)", "タイ語 (Kedmanee)", "アラビア語 (101)", "中国語 - 注音", "中国語 - 倉頡", "Dvorak", "Colemak"]
+      },
+      de: {
+        native: "Deutsch", rtl: false,
+        pill: "Keine Installation · Portables Windows-Tray-Tool",
+        heroTitle: "Mit einem Klick zu jedem Tastaturlayout weltweit.",
+        heroDesc: "KeyLayoutEmulator erkennt beim Start automatisch US oder JIS und emuliert 17 internationale Layouts—darunter Deutsch, Französisch, Japanisch, Koreanisch, Thailändisch, Arabisch und Chinesisch.",
+        btnDownload: "KeyLayoutEmulator.exe herunterladen", btnExplore: "17 Layouts ansehen",
+        demoClickHint: "Interaktive Vorschau: Klicken Sie auf das Symbol oben oder ein Layout unten",
+        simOn: "Emulation: EIN", simOff: "Emulation: AUS (Windows-Standard)", simShortcut: "Linksklick oder Ctrl + Alt + J",
+        featuresTitle: "Funktionen", featuresSub: "Leicht, portabel und ohne Sprachpakete nutzbar.",
+        f1Title: "100 % Portabel", f1Desc: "Nur eine ~103 KB EXE-Datei. Einstellungen werden in KeyLayoutEmulator.ini gespeichert.",
+        f2Title: "Auto-Erkennung", f2Desc: "Erkennt US (101/102) oder JIS (106/109) beim Start automatisch.",
+        f3Title: "17 Layouts", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Zhuyin, Cangjie, Dvorak und Colemak.",
+        f4Title: "13 UI-Sprachen", f4Desc: "Über das Menü Language lassen sich alle Menüs und Layoutnamen umschalten.",
+        f5Title: "Zustandsspeicherung", f5Desc: "Merkt sich Layout, EIN/AUS-Status, Sprache und Tastenkombination beim Neustart.",
+        f6Title: "Windows-Theme", f6Desc: "Native Menüs und Titelleisten folgen automatisch dem Hell-/Dunkelmodus.",
+        layoutsTitle: "Unterstützte Layouts", layoutsSub: "Klicken Sie auf ein Layout für eine Zeichenvorschau.",
+        howTitle: "So funktioniert's", howSub: "In Sekunden einsatzbereit.",
+        s1Title: "EXE starten", s1Desc: "KeyLayoutEmulator.exe aus beliebigem Ordner starten.",
+        s2Title: "Umschalten", s2Desc: "Linksklick im Tray oder Ctrl + Alt + J drücken.",
+        s3Title: "Anpassen", s3Desc: "Rechtsklick für Layout-Auswahl, Language, Test und Autostart.",
+        footerNote: "Keine Installation · Keine externen DLLs",
+        layouts: ["Japanisch (JIS)", "Englisch - US", "Englisch - UK", "Deutsch (QWERTZ)", "Französisch (AZERTY)", "Spanisch", "Italienisch", "Schwedisch / Finnisch", "Portugiesisch (BR)", "Russisch", "Koreanisch", "Thailändisch", "Arabisch", "Chinesisch - Zhuyin", "Chinesisch - Cangjie", "Dvorak", "Colemak"]
+      },
+      fr: {
+        native: "Français", rtl: false,
+        pill: "Sans installation · Utilitaire Windows portable",
+        heroTitle: "Passez à n'importe quelle disposition clavier en un clic.",
+        heroDesc: "KeyLayoutEmulator détecte automatiquement US ou JIS au démarrage et émule 17 dispositions mondiales sans installer de pack de langue.",
+        btnDownload: "Télécharger KeyLayoutEmulator.exe", btnExplore: "Voir les 17 dispositions",
+        demoClickHint: "Aperçu interactif : cliquez sur l'icône ci-dessus ou une disposition ci-dessous",
+        simOn: "Émulation : ACTIVÉE", simOff: "Émulation : DÉSACTIVÉE", simShortcut: "Clic gauche ou Ctrl + Alt + J",
+        featuresTitle: "Fonctionnalités", featuresSub: "Léger, silencieux et 100 % portable.",
+        f1Title: "100 % Portable", f1Desc: "Un seul fichier exécutable (~103 Ko), configuration dans KeyLayoutEmulator.ini.",
+        f2Title: "Détection automatique", f2Desc: "Identifie US (101/102) ou JIS (106/109) au démarrage.",
+        f3Title: "17 dispositions", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Zhuyin, Cangjie, Dvorak, Colemak.",
+        f4Title: "13 langues d'interface", f4Desc: "Changez tous les menus via le menu Language.",
+        f5Title: "Persistance", f5Desc: "Conserve la disposition, l'état ON/OFF et les raccourcis.",
+        f6Title: "Thème Windows natif", f6Desc: "Suit automatiquement le mode clair/sombre de Windows 10/11.",
+        layoutsTitle: "Dispositions prises en charge", layoutsSub: "Cliquez pour prévisualiser les caractères.",
+        howTitle: "Utilisation", howSub: "Prêt en quelques secondes.",
+        s1Title: "Lancer l'EXE", s1Desc: "Exécutez KeyLayoutEmulator.exe depuis n'importe quel dossier.",
+        s2Title: "Basculer", s2Desc: "Clic gauche dans la barre ou Ctrl + Alt + J.",
+        s3Title: "Configurer", s3Desc: "Clic droit pour choisir la disposition, Language ou le démarrage auto.",
+        footerNote: "Sans installation · Sans DLL externe",
+        layouts: ["Japonais (JIS)", "Anglais - US", "Anglais - UK", "Allemand (QWERTZ)", "Français (AZERTY)", "Espagnol", "Italien", "Suédois / Finnois", "Portugais (BR)", "Russe", "Coréen", "Thaï", "Arabe", "Chinois - Zhuyin", "Chinois - Cangjie", "Dvorak", "Colemak"]
+      },
+      es: {
+        native: "Español", rtl: false,
+        pill: "Sin instalación · Utilidad portátil para Windows",
+        heroTitle: "Cambia a cualquier teclado del mundo con un clic.",
+        heroDesc: "KeyLayoutEmulator detecta automáticamente US o JIS al iniciar y emula 17 distribuciones internacionales sin instalar paquetes de idioma.",
+        btnDownload: "Descargar KeyLayoutEmulator.exe", btnExplore: "Ver 17 distribuciones",
+        demoClickHint: "Vista previa: haz clic en el icono o en una distribución abajo",
+        simOn: "Emulación: ACTIVADA", simOff: "Emulación: DESACTIVADA", simShortcut: "Clic izquierdo o Ctrl + Alt + J",
+        featuresTitle: "Características", featuresSub: "Ligero, silencioso y totalmente portátil.",
+        f1Title: "100 % Portátil", f1Desc: "Un único archivo (~103 KB); guarda todo en KeyLayoutEmulator.ini.",
+        f2Title: "Detección automática", f2Desc: "Detecta US (101/102) o JIS (106/109) al iniciar.",
+        f3Title: "17 distribuciones", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Zhuyin, Cangjie, Dvorak, Colemak.",
+        f4Title: "13 idiomas", f4Desc: "Cambia menús y nombres desde el menú Language.",
+        f5Title: "Persistencia", f5Desc: "Recuerda tu teclado, estado ON/OFF y atajos al reiniciar.",
+        f6Title: "Tema de Windows", f6Desc: "Sigue automáticamente el modo claro y oscuro de Windows 10/11.",
+        layoutsTitle: "Teclados compatibles", layoutsSub: "Haz clic para ver ejemplos de caracteres.",
+        howTitle: "Cómo usar", howSub: "Listo en segundos.",
+        s1Title: "Ejecutar", s1Desc: "Abre KeyLayoutEmulator.exe desde cualquier carpeta.",
+        s2Title: "Alternar", s2Desc: "Clic en el icono o pulsa Ctrl + Alt + J.",
+        s3Title: "Personalizar", s3Desc: "Clic derecho para elegir teclado, Language o inicio automático.",
+        footerNote: "Sin instalación · Sin DLL externas",
+        layouts: ["Japonés (JIS)", "Inglés - US", "Inglés - UK", "Alemán", "Francés", "Español", "Italiano", "Sueco / Finés", "Portugués (BR)", "Ruso", "Coreano", "Tailandés", "Árabe", "Chino - Zhuyin", "Chino - Cangjie", "Dvorak", "Colemak"]
+      },
+      it: {
+        native: "Italiano", rtl: false,
+        pill: "Senza installazione · Utility portatile per Windows",
+        heroTitle: "Passa a qualsiasi tastiera nel mondo con un clic.",
+        heroDesc: "KeyLayoutEmulator rileva automaticamente US o JIS all'avvio ed emula 17 layout internazionali senza installare pacchetti lingua.",
+        btnDownload: "Scarica KeyLayoutEmulator.exe", btnExplore: "Scopri i 17 layout",
+        demoClickHint: "Anteprima interattiva: clicca sull'icona o su un layout qui sotto",
+        simOn: "Emulazione: ON", simOff: "Emulazione: OFF", simShortcut: "Clic sinistro o Ctrl + Alt + J",
+        featuresTitle: "Caratteristiche", featuresSub: "Leggero, silenzioso e portatile.",
+        f1Title: "100% Portatile", f1Desc: "Un solo file (~103 KB), impostazioni in KeyLayoutEmulator.ini.",
+        f2Title: "Rilevamento automatico", f2Desc: "Riconosce US (101/102) o JIS (106/109) all'avvio.",
+        f3Title: "17 Layout", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Zhuyin, Cangjie, Dvorak, Colemak.",
+        f4Title: "13 lingue", f4Desc: "Cambia lingua di menu e finestre dal menu Language.",
+        f5Title: "Persistenza", f5Desc: "Ricorda layout, stato ON/OFF e scorciatoie al riavvio.",
+        f6Title: "Tema Windows", f6Desc: "Segue automaticamente il tema chiaro/scuro di Windows 10/11.",
+        layoutsTitle: "Layout supportati", layoutsSub: "Clicca per vedere l'anteprima dei caratteri.",
+        howTitle: "Come iniziare", howSub: "Pronto in pochi secondi.",
+        s1Title: "Avvia", s1Desc: "Esegui KeyLayoutEmulator.exe da qualsiasi cartella.",
+        s2Title: "Attiva/Disattiva", s2Desc: "Clic sull'icona o premi Ctrl + Alt + J.",
+        s3Title: "Configura", s3Desc: "Clic destro per layout, Language, test o avvio automatico.",
+        footerNote: "Nessuna installazione · Nessuna DLL esterna",
+        layouts: ["Giapponese (JIS)", "Inglese - US", "Inglese - UK", "Tedesco", "Francese", "Spagnolo", "Italiano", "Svedese / Finlandese", "Portoghese (BR)", "Russo", "Coreano", "Thailandese", "Arabo", "Cinese - Zhuyin", "Cinese - Cangjie", "Dvorak", "Colemak"]
+      },
+      sv: {
+        native: "Svenska", rtl: false,
+        pill: "Ingen installation · Portabelt Windows-verktyg",
+        heroTitle: "Byt till valfritt tangentbord i världen med ett klick.",
+        heroDesc: "KeyLayoutEmulator känner automatiskt av US eller JIS vid start och emulerar 17 internationella layouter utan språkpaket.",
+        btnDownload: "Ladda ner KeyLayoutEmulator.exe", btnExplore: "Visa 17 layouter",
+        demoClickHint: "Interaktiv förhandsvisning: klicka på ikonen eller en layout nedan",
+        simOn: "Emulering: PÅ", simOff: "Emulering: AV", simShortcut: "Vänsterklick eller Ctrl + Alt + J",
+        featuresTitle: "Funktioner", featuresSub: "Lätt, tyst och helt portabel.",
+        f1Title: "100 % Portabel", f1Desc: "En enda fil (~103 KB), sparar i KeyLayoutEmulator.ini.",
+        f2Title: "Automatisk avkänning", f2Desc: "Identifierar US (101/102) eller JIS (106/109) vid start.",
+        f3Title: "17 layouter", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Zhuyin, Cangjie, Dvorak, Colemak.",
+        f4Title: "13 språk", f4Desc: "Byt gränssnittsspråk via menyn Language.",
+        f5Title: "Minns inställningar", f5Desc: "Sparar layout, PÅ/AV-läge och kortkommandon.",
+        f6Title: "Windows-tema", f6Desc: "Följer automatiskt ljust och mörkt läge i Windows 10/11.",
+        layoutsTitle: "Layouter som stöds", layoutsSub: "Klicka för att förhandsvisa tecken.",
+        howTitle: "Kom igång", howSub: "Redo på några sekunder.",
+        s1Title: "Starta", s1Desc: "Kör KeyLayoutEmulator.exe från valfri mapp.",
+        s2Title: "Växla", s2Desc: "Klicka på ikonen eller tryck Ctrl + Alt + J.",
+        s3Title: "Anpassa", s3Desc: "Högerklicka för layout, Language, test och autostart.",
+        footerNote: "Ingen installation · Inga externa DLL:er",
+        layouts: ["Japanska (JIS)", "Engelska - US", "Engelska - UK", "Tyska", "Franska", "Spanska", "Italienska", "Svenska / Finska", "Portugisiska (BR)", "Ryska", "Koreanska", "Thailändska", "Arabiska", "Kinesiska - Zhuyin", "Kinesiska - Cangjie", "Dvorak", "Colemak"]
+      },
+      pt: {
+        native: "Português", rtl: false,
+        pill: "Sem instalação · Utilitário portátil para Windows",
+        heroTitle: "Mude para qualquer teclado do mundo com um clique.",
+        heroDesc: "KeyLayoutEmulator detecta automaticamente US ou JIS ao iniciar e emula 17 layouts internacionais sem precisar instalar pacotes de idioma.",
+        btnDownload: "Baixar KeyLayoutEmulator.exe", btnExplore: "Ver 17 layouts",
+        demoClickHint: "Prévia interativa: clique no ícone acima ou em um layout abaixo",
+        simOn: "Emulação: LIGADA", simOff: "Emulação: DESLIGADA", simShortcut: "Clique esquerdo ou Ctrl + Alt + J",
+        featuresTitle: "Recursos", featuresSub: "Leve, silencioso e 100% portátil.",
+        f1Title: "100% Portátil", f1Desc: "Um único arquivo (~103 KB); salva tudo em KeyLayoutEmulator.ini.",
+        f2Title: "Detecção automática", f2Desc: "Identifica US (101/102) ou JIS (106/109) ao iniciar.",
+        f3Title: "17 layouts", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Zhuyin, Cangjie, Dvorak, Colemak.",
+        f4Title: "13 idiomas", f4Desc: "Alterne menus e nomes pelo menu Language.",
+        f5Title: "Persistência", f5Desc: "Lembra seu layout, estado ON/OFF e atalhos.",
+        f6Title: "Tema do Windows", f6Desc: "Segue automaticamente o modo claro e escuro do Windows 10/11.",
+        layoutsTitle: "Layouts suportados", layoutsSub: "Clique para visualizar os caracteres.",
+        howTitle: "Como usar", howSub: "Pronto em segundos.",
+        s1Title: "Executar", s1Desc: "Abra KeyLayoutEmulator.exe de qualquer pasta.",
+        s2Title: "Alternar", s2Desc: "Clique no ícone ou pressione Ctrl + Alt + J.",
+        s3Title: "Configurar", s3Desc: "Botão direito para layout, Language, teste e inicialização.",
+        footerNote: "Sem instalação · Sem DLLs externas",
+        layouts: ["Japonês (JIS)", "Inglês - EUA", "Inglês - Reino Unido", "Alemão", "Francês", "Espanhol", "Italiano", "Sueco / Finlandês", "Português (BR)", "Russo", "Coreano", "Tailandês", "Árabe", "Chinês - Zhuyin", "Chinês - Cangjie", "Dvorak", "Colemak"]
+      },
+      ru: {
+        native: "Русский", rtl: false,
+        pill: "Без установки · Портативная утилита для Windows",
+        heroTitle: "Переключайтесь на любую раскладку мира в один клик.",
+        heroDesc: "KeyLayoutEmulator автоматически определяет US или JIS при запуске и эмулирует 17 мировых раскладок без установки языковых пакетов.",
+        btnDownload: "Скачать KeyLayoutEmulator.exe", btnExplore: "Все 17 раскладок",
+        demoClickHint: "Интерактивный пример: нажмите на значок выше или раскладку ниже",
+        simOn: "Эмуляция: ВКЛ", simOff: "Эмуляция: ВЫКЛ", simShortcut: "Левый клик или Ctrl + Alt + J",
+        featuresTitle: "Возможности", featuresSub: "Лёгкий, тихий и полностью портативный.",
+        f1Title: "100% портативность", f1Desc: "Один файл (~103 КБ), настройки хранятся в KeyLayoutEmulator.ini.",
+        f2Title: "Автоопределение", f2Desc: "Распознаёт US (101/102) или JIS (106/109) при старте.",
+        f3Title: "17 раскладок", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, Чжуинь, Цанцзе, Dvorak, Colemak.",
+        f4Title: "13 языков интерфейса", f4Desc: "Переключение языка меню и раскладок через пункт Language.",
+        f5Title: "Сохранение состояния", f5Desc: "Запоминает раскладку, ВКЛ/ВЫКЛ и горячую клавишу.",
+        f6Title: "Тема Windows", f6Desc: "Поддерживает светлую и тёмную тему Windows 10/11.",
+        layoutsTitle: "Поддерживаемые раскладки", layoutsSub: "Нажмите на раскладку для предпросмотра символов.",
+        howTitle: "Как использовать", howSub: "Готово к работе за секунды.",
+        s1Title: "Запустите EXE", s1Desc: "Откройте KeyLayoutEmulator.exe из любой папки.",
+        s2Title: "Переключайте", s2Desc: "Кликните по значку в трее или нажмите Ctrl + Alt + J.",
+        s3Title: "Настройте", s3Desc: "Правый клик для выбора раскладки, Language, теста и автозапуска.",
+        footerNote: "Без установки · Без внешних DLL",
+        layouts: ["Японская (JIS)", "Английская (US)", "Английская (UK)", "Немецкая", "Французская", "Испанская", "Итальянская", "Шведская / Финская", "Португальская (BR)", "Русская (ЙЦУКЕН)", "Корейская", "Тайская", "Арабская", "Китайская (Чжуинь)", "Китайская (Цанцзе)", "Dvorak", "Colemak"]
+      },
+      ko: {
+        native: "한국어", rtl: false,
+        pill: "설치 불필요 · 포터블 Windows 트레이 앱",
+        heroTitle: "클릭 한 번으로 전 세계 키보드 배열을 전환하세요.",
+        heroDesc: "KeyLayoutEmulator는 시작 시 Windows 기본 배열(US 또는 JIS)을 자동 감지하며 언어 팩 설치 없이 17가지 글로벌 키보드 배열을 에뮬레이션합니다.",
+        btnDownload: "KeyLayoutEmulator.exe 다운로드", btnExplore: "17개 배열 보기",
+        demoClickHint: "미리보기: 위 트레이 아이콘이나 아래 배열을 클릭해 보세요",
+        simOn: "에뮬레이션: 켜짐", simOff: "에뮬레이션: 꺼짐", simShortcut: "왼쪽 클릭 또는 Ctrl + Alt + J",
+        featuresTitle: "주요 기능", featuresSub: "가볍고 조용하며 어디서나 바로 실행됩니다.",
+        f1Title: "완전 포터블", f1Desc: "약 103 KB 단일 파일로 동작하며 KeyLayoutEmulator.ini에 설정을 저장합니다.",
+        f2Title: "자동 배열 감지", f2Desc: "시작 시 US(101/102) 또는 JIS(106/109)를 자동 판별합니다.",
+        f3Title: "17개 글로벌 배열", f3Desc: "JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, 주음, 창힐, Dvorak, Colemak 지원.",
+        f4Title: "13개 언어 UI", f4Desc: "Language 메뉴에서 메뉴와 배열 이름을 즉시 전환할 수 있습니다.",
+        f5Title: "상태 자동 복원", f5Desc: "선택한 배열, 켜짐/꺼짐 상태, 단축키를 재실행 시 그대로 유지합니다.",
+        f6Title: "Windows 테마 지원", f6Desc: "Windows 10/11 다크/라이트 모드에 자동으로 맞춰집니다.",
+        layoutsTitle: "지원 키보드 배열", layoutsSub: "배열을 클릭하면 위 시뮬레이터에서 문자 예시를 확인할 수 있습니다.",
+        howTitle: "사용 방법", howSub: "설치나 관리자 권한 없이 바로 시작하세요.",
+        s1Title: "EXE 실행", s1Desc: "KeyLayoutEmulator.exe를 원하는 폴더에서 실행합니다.",
+        s2Title: "간편 전환", s2Desc: "트레이 아이콘 클릭 또는 Ctrl + Alt + J로 켜고 끕니다.",
+        s3Title: "맞춤 설정", s3Desc: "우클릭 메뉴로 배열 선택, Language 변경, 테스트, 시작 프로그램 등록이 가능합니다.",
+        footerNote: "무설치 · 외부 DLL 없음 · 포터블",
+        layouts: ["일본어 (JIS)", "영어 (US)", "영어 (UK)", "독일어", "프랑스어", "스페인어", "이탈리아어", "스웨덴 / 핀란드어", "포르투갈어 (BR)", "러시아어", "한국어 (두벌식)", "태국어", "아랍어", "중국어 - 주음", "중국어 - 창힐", "Dvorak", "Colemak"]
+      },
+      th: {
+        native: "ไทย", rtl: false,
+        pill: "ไม่ต้องติดตั้ง · โปรแกรมพกพาสำหรับ Windows",
+        heroTitle: "สลับแป้นพิมพ์ได้ทุกภาษาทั่วโลกในคลิกเดียว",
+        heroDesc: "KeyLayoutEmulator ตรวจจับแป้นพิมพ์หลัก (US หรือ JIS) อัตโนมัติเมื่อเปิดเครื่อง และจำลองแป้นพิมพ์ได้ 17 แบบทั่วโลกโดยไม่ต้องติดตั้งชุดภาษาเพิ่มเติม",
+        btnDownload: "ดาวน์โหลด KeyLayoutEmulator.exe", btnExplore: "ดูแป้นพิมพ์ทั้ง 17 แบบ",
+        demoClickHint: "ตัวอย่างโต้ตอบ: คลิกไอคอนด้านบนหรือเลือกแป้นพิมพ์ด้านล่าง",
+        simOn: "การจำลอง: เปิด", simOff: "การจำลอง: ปิด", simShortcut: "คลิกซ้าย หรือ Ctrl + Alt + J",
+        featuresTitle: "จุดเด่น", featuresSub: "เบา ไร้เสียงรบกวน และพกพาไปได้ทุกที่",
+        f1Title: "พกพา 100%", f1Desc: "ใช้ไฟล์เดียว (~103 KB) บันทึกการตั้งค่าใน KeyLayoutEmulator.ini",
+        f2Title: "ตรวจจับอัตโนมัติ", f2Desc: "แยกแยะ US (101/102) หรือ JIS (106/109) อัตโนมัติเมื่อเริ่มทำงาน",
+        f3Title: "17 แป้นพิมพ์ทั่วโลก", f3Desc: "รองรับ JIS, US, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, จู้อิน, ชางเจี๋ย, Dvorak, Colemak",
+        f4Title: "เมนู 13 ภาษา", f4Desc: "เปลี่ยนภาษาเมนูและชื่อแป้นพิมพ์ได้ทันทีผ่านเมนู Language",
+        f5Title: "จำสถานะล่าสุด", f5Desc: "จำแป้นพิมพ์ สถานะเปิด/ปิด และปุ่มลัดเมื่อเปิดโปรแกรมใหม่",
+        f6Title: "รองรับธีม Windows", f6Desc: "ปรับตามโหมดมืด/สว่างของ Windows 10/11 อัตโนมัติ",
+        layoutsTitle: "แป้นพิมพ์ที่รองรับ", layoutsSub: "คลิกที่แป้นพิมพ์เพื่อดูตัวอย่างตัวอักษร",
+        howTitle: "วิธีใช้งาน", howSub: "พร้อมใช้งานในไม่กี่วินาที",
+        s1Title: "เปิดใช้งาน EXE", s1Desc: "รัน KeyLayoutEmulator.exe จากโฟลเดอร์ใดก็ได้",
+        s2Title: "สลับได้ทันที", s2Desc: "คลิกซ้ายที่ไอคอนหรือกด Ctrl + Alt + J",
+        s3Title: "ปรับแต่ง", s3Desc: "คลิกขวาเพื่อเลือกแป้นพิมพ์, Language, ทดสอบปุ่ม และเปิดพร้อม Windows",
+        footerNote: "ไม่ต้องติดตั้ง · ไม่มีไฟล์ DLL เสริม",
+        layouts: ["ญี่ปุ่น (JIS)", "อังกฤษ (US)", "อังกฤษ (UK)", "เยอรมัน", "ฝรั่งเศส", "สเปน", "อิตาลี", "สวีเดน / ฟินแลนด์", "โปรตุเกส (BR)", "รัสเซีย", "เกาหลี", "ไทย (เกษมณี)", "อาหรับ", "จีน - จู้อิน", "จีน - ชางเจี๋ย", "Dvorak", "Colemak"]
+      },
+      ar: {
+        native: "العربية", rtl: true,
+        pill: "بدون تثبيت · أداة محمولة لنظام Windows",
+        heroTitle: "بدّل إلى أي تخطيط لوحة مفاتيح عالمي بنقرة واحدة.",
+        heroDesc: "يكتشف KeyLayoutEmulator تخطيط Windows الافتراضي (US أو JIS) تلقائياً عند التشغيل ويتيح لك محاكاة 17 تخطيطاً عالمياً دون تثبيت حزم لغات.",
+        btnDownload: "تنزيل KeyLayoutEmulator.exe", btnExplore: "استكشف 17 تخطيطاً",
+        demoClickHint: "معاينة تفاعلية: انقر على الأيقونة أعلاه أو اختر تخطيطاً أدناه",
+        simOn: "المحاكاة: تشغيل", simOff: "المحاكاة: إيقاف", simShortcut: "نقرة يسار أو Ctrl + Alt + J",
+        featuresTitle: "لماذا KeyLayoutEmulator؟", featuresSub: "خفيف وصامت ومحمول بالكامل.",
+        f1Title: "محمول 100%", f1Desc: "ملف واحد (~103 كيلوبايت) ويحفظ الإعدادات في KeyLayoutEmulator.ini.",
+        f2Title: "كشف تلقائي", f2Desc: "يميز تلقائياً بين US (101/102) و JIS (106/109) عند البدء.",
+        f3Title: "17 تخطيطاً عالمياً", f3Desc: "يدعم JIS و US و UK و DE و FR و ES و IT و SE و BR و RU و KR و TH و AR وجويين وتسانغجيه و Dvorak و Colemak.",
+        f4Title: "واجهة بـ 13 لغة", f4Desc: "بدّل لغة القوائم والتخطيطات من قائمة Language.",
+        f5Title: "حفظ الحالة", f5Desc: "يتذكر التخطيط وحالة التشغيل والاختصار عند إعادة التشغيل.",
+        f6Title: "ثيم Windows الأصلي", f6Desc: "يتبع الوضع الداكن والفاتح في Windows 10/11 تلقائياً.",
+        layoutsTitle: "التخطيطات المدعومة", layoutsSub: "انقر على أي تخطيط لمعاينة الأحرف.",
+        howTitle: "طريقة الاستخدام", howSub: "جاهز في ثوانٍ بدون صلاحيات مسؤول.",
+        s1Title: "شغّل الملف", s1Desc: "ضع KeyLayoutEmulator.exe في أي مجلد وقم بتشغيله.",
+        s2Title: "بدّل في أي وقت", s2Desc: "انقر على أيقونة شريط المهام أو اضغط Ctrl + Alt + J.",
+        s3Title: "خصّص الإعدادات", s3Desc: "انقر بزر الفأرة الأيمن لاختيار التخطيط أو Language أو التشغيل مع Windows.",
+        footerNote: "بدون تثبيت · بدون مكتبات خارجية",
+        layouts: ["اليابانية (JIS)", "الإنجليزية (US)", "الإنجليزية (UK)", "الألمانية", "الفرنسية", "الإسبانية", "الإيطالية", "السويدية / الفنلندية", "البرتغالية (BR)", "الروسية", "الكورية", "التايلاندية", "العربية (101)", "الصينية - جويين", "الصينية - تسانغجيه", "Dvorak", "Colemak"]
+      },
+      "zh-TW": {
+        native: "繁體中文", rtl: false,
+        pill: "免安裝 · 可攜式 Windows 常駐工具",
+        heroTitle: "一鍵切換全球 17 種鍵盤配置。",
+        heroDesc: "KeyLayoutEmulator 會在啟動時自動偵測 Windows 預設鍵盤（US 或 JIS），無需安裝語言套件，即可即時模擬日文、英文、歐語、韓文、泰文、阿拉伯文、注音、倉頡等 17 種配置。",
+        btnDownload: "下載 KeyLayoutEmulator.exe", btnExplore: "瀏覽 17 種鍵盤配置",
+        demoClickHint: "互動預覽：點擊上方圖示或下方任一鍵盤配置",
+        simOn: "鍵盤模擬: 開啟", simOff: "鍵盤模擬: 關閉 (Windows 預設)", simShortcut: "左鍵點擊 或 Ctrl + Alt + J",
+        featuresTitle: "主要特色", featuresSub: "輕巧、安靜、無需安裝即可隨處使用。",
+        f1Title: "100% 可攜式", f1Desc: "僅需單一約 103 KB 的執行檔，設定儲存於 KeyLayoutEmulator.ini。",
+        f2Title: "自動偵測配置", f2Desc: "啟動時自動判斷 Windows 為 US (101/102) 或 JIS (106/109)。",
+        f3Title: "支援 17 種配置", f3Desc: "涵蓋 JIS、US、UK、德、法、西、義、瑞/芬、葡、俄、韓、泰、阿拉伯、注音、倉頡、Dvorak、Colemak。",
+        f4Title: "13 國語言介面", f4Desc: "透過 Language 選單即時切換介面與配置名稱。",
+        f5Title: "自動記憶狀態", f5Desc: "重啟後自動還原上次的配置、開啟/關閉狀態與快捷鍵。",
+        f6Title: "原生 Windows 主題", f6Desc: "選單與視窗標題列自動跟隨 Windows 10/11 深色／淺色模式。",
+        layoutsTitle: "支援的鍵盤配置", layoutsSub: "點擊任一配置即可在上方預覽字元。",
+        howTitle: "使用步驟", howSub: "無需系統管理員權限，幾秒鐘即可上手。",
+        s1Title: "執行程式", s1Desc: "將 KeyLayoutEmulator.exe 放在任意資料夾或隨身碟並啟動。",
+        s2Title: "隨時切換", s2Desc: "左鍵點擊工作列圖示或按下 Ctrl + Alt + J 即可開啟／關閉。",
+        s3Title: "自訂與開機啟動", s3Desc: "右鍵選單可更換配置、切換 Language、測試按鍵與設定開機啟動。",
+        footerNote: "免安裝 · 無外部 DLL · 完全可攜",
+        layouts: ["日文 (JIS 106/109)", "英文 - 美國 (US)", "英文 - 英國 (UK)", "德文 (QWERTZ)", "法文 (AZERTY)", "西班牙文", "義大利文", "瑞典文 / 芬蘭文", "葡萄牙文 (巴西)", "俄文 (ЙЦУКЕН)", "韓文 (2벌식)", "泰文 (Kedmanee)", "阿拉伯文 (101)", "繁體中文 - 注音", "繁體中文 - 倉頡", "Dvorak", "Colemak"]
+      }
+    };
+
+    const langSelect = document.getElementById("langSelect");
+    const layoutGrid = document.getElementById("layoutGrid");
+    const traySim = document.getElementById("traySim");
+    const simBadge = document.getElementById("simBadge");
+    const simState = document.getElementById("simState");
+    const simHint = document.getElementById("simHint");
+    const sampleBox = document.getElementById("sampleBox");
+    const themeToggle = document.getElementById("themeToggle");
+
+    let currentLang = "en";
+    let simOn = true;
+    let selectedLayoutIdx = 0;
+
+    Object.keys(I18N).forEach(code => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = I18N[code].native;
+      langSelect.appendChild(opt);
+    });
+
+    function detectInitialLang() {
+      const saved = localStorage.getItem("kle_lang");
+      if (saved && I18N[saved]) return saved;
+      const nav = (navigator.language || "en").toLowerCase();
+      if (nav.startsWith("zh")) return "zh-TW";
+      const short = nav.split("-")[0];
+      return I18N[short] ? short : "en";
+    }
+
+    function renderSim() {
+      const t = I18N[currentLang];
+      const l = LAYOUTS[selectedLayoutIdx];
+      simBadge.textContent = simOn ? l.badge : "US";
+      simBadge.classList.toggle("on", simOn);
+      simState.textContent = simOn ? `${t.simOn} [${l.badge}]` : t.simOff;
+      simHint.textContent = t.simShortcut;
+      sampleBox.textContent = simOn ? `${t.layouts[selectedLayoutIdx]}:  ${l.sample}` : `${t.layouts[1]}:  ${LAYOUTS[1].sample}`;
+    }
+
+    function renderLayouts() {
+      const t = I18N[currentLang];
+      layoutGrid.innerHTML = "";
+      LAYOUTS.forEach((l, idx) => {
+        const div = document.createElement("div");
+        div.className = "layout-chip" + (idx === selectedLayoutIdx ? " active" : "");
+        div.innerHTML = `<span class="chip-code">${l.badge}</span><span class="chip-name">${t.layouts[idx]}</span>`;
+        div.onclick = () => { selectedLayoutIdx = idx; simOn = true; renderLayouts(); renderSim(); };
+        layoutGrid.appendChild(div);
+      });
+    }
+
+    function applyLang(code) {
+      currentLang = I18N[code] ? code : "en";
+      localStorage.setItem("kle_lang", currentLang);
+      langSelect.value = currentLang;
+      const t = I18N[currentLang];
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = t.rtl ? "rtl" : "ltr";
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (t[key]) el.textContent = t[key];
+      });
+      renderLayouts();
+      renderSim();
+    }
+
+    function applyTheme(dark) {
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      themeToggle.textContent = dark ? "☀ Light" : "🌙 Dark";
+      localStorage.setItem("kle_theme", dark ? "dark" : "light");
+    }
+
+    langSelect.addEventListener("change", () => applyLang(langSelect.value));
+    traySim.addEventListener("click", () => { simOn = !simOn; renderSim(); });
+    traySim.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); simOn = !simOn; renderSim(); } });
+    themeToggle.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") !== "dark"));
+
+    const savedTheme = localStorage.getItem("kle_theme");
+    applyTheme(savedTheme ? savedTheme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches);
+    applyLang(detectInitialLang());
+  </script>
+</body>
+</html>
