@@ -1,25 +1,31 @@
-# KeyLayoutEmulator
+## KeyLayoutEmulator v1.0.0 (Portable for Windows)
 
-> **Languages**: [English](README.md) | [日本語](docs/README.ja.md) | [Deutsch](docs/README.de.md) | [Français](docs/README.fr.md) | [Español](docs/README.es.md) | [Italiano](docs/README.it.md) | [Svenska](docs/README.sv.md) | [Português](docs/README.pt.md) | [Русский](docs/README.ru.md) | [한국어](docs/README.ko.md) | [ไทย](docs/README.th.md) | [العربية](docs/README.ar.md) | [繁體中文](docs/README.zh-TW.md)
+A zero-install, single-file Windows tray utility that automatically detects your Windows keyboard layout and input language at startup, and lets you emulate **17 world keyboard layouts** on demand—without installing extra language packs.
 
-**KeyLayoutEmulator** is a zero-install, portable Windows tray utility that automatically detects your Windows keyboard layout & input language at startup and lets you emulate **17 world keyboard layouts** on demand.
+### Key Features
+- **100% Portable & Zero-Install**: Runs from a single `KeyLayoutEmulator.exe` (~104 KB) with no external DLLs. Settings are saved locally to `KeyLayoutEmulator.ini`.
+- **Smart Auto-Detection at Startup**:
+  - Automatically detects Windows standard keyboard layouts beyond just US/JIS (US, JIS, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, TW, Dvorak), including accurately distinguishing **US 101/102 vs JIS 106/109 hardware drivers on Japanese Windows**.
+  - Automatically selects the matching **UI language** on first launch based on your Windows input language (`GetKeyboardLayout`).
+- **17 World Keyboard Layouts**:
+  - `AUTO` (US ⇔ JIS Auto Switch with native Japanese IME compatibility), Japanese (JIS), US, UK, German (QWERTZ), French (AZERTY), Spanish, Italian, Swedish/Finnish, Portuguese (BR), Russian (ЙЦУКЕН), Korean (2-Set), Thai (Kedmanee), Arabic (101), Chinese (Zhuyin / Cangjie), Dvorak, and Colemak.
+  - Safely falls back to Unicode injection when emulating from non-US/JIS base OS layouts.
+- **13-Language UI (`Language` menu)**: Switch all menus, dialogs, and layout names across 13 languages while keeping `Language` easy to find in English.
+- **Silent & Native Windows 10/11 UX**:
+  - No intrusive toggle popups, large high-legibility tray badge, Win32 native tray menu, and DWM dark/light title bars that automatically follow your OS theme.
+  - Includes a built-in **Key Mapping Reference & Live Test** window, state persistence across restarts, and one-click Windows Startup registration.
 
-- **Official Website (13 Languages)**: https://mitya-nitya.github.io/KeyLayoutEmulator/
-- **Latest Release Page**: https://github.com/Mitya-Nitya/KeyLayoutEmulator/releases/latest
-- **Direct Download (Portable ZIP)**: https://github.com/Mitya-Nitya/KeyLayoutEmulator/releases/latest/download/KeyLayoutEmulator-portable.zip
-- **Direct Download (Standalone EXE)**: https://github.com/Mitya-Nitya/KeyLayoutEmulator/releases/latest/download/KeyLayoutEmulator.exe
+### Downloads
+- **`KeyLayoutEmulator-portable.zip`** *(Recommended)*: Contains `KeyLayoutEmulator.exe`, `README.html` (13-language offline guide), and `README.txt`.
+- **`KeyLayoutEmulator.exe`**: Standalone executable only.
 
-## Quick Start
+> **Note (Windows SmartScreen)**: Because the binary is unsigned, Windows may show *"Windows protected your PC"* on first launch. Click **More info** → **Run anyway**.
 
-1. Download **KeyLayoutEmulator-portable.zip** from [Releases](https://github.com/Mitya-Nitya/KeyLayoutEmulator/releases/latest) and extract it.
-2. Run **KeyLayoutEmulator.exe** (no installation or admin rights required).
-   - *Note*: If Windows SmartScreen appears on first launch, click **More info** -> **Run anyway**.
-3. **Left-click** the tray icon or press **Ctrl + Alt + J** (customizable) to toggle emulation ON / OFF.
-4. **Right-click** the tray icon to select from 17 world layouts, switch UI **Language** (13 languages), open **Key Mapping Reference & Test**, or enable **Run at Windows Startup**.
+---
 
-## Key Features
+### 日本語概要
+インストール不要・単一 EXE で動作する Windows 常駐型の世界各国キーボード配列エミュレータです。
+起動時に Windows の標準キーボード配列（US / JIS に加え欧州・アジア各国配列）と入力言語を自動判定し、トレイアイコンのクリックまたは `Ctrl + Alt + J` で 17 種類のキーボード配列を切り替えられます。
 
-- **100% Portable**: Single ~104 KB executable; settings are saved locally to `KeyLayoutEmulator.ini`.
-- **Smart Auto-Detection**: Automatically detects Windows standard keyboard layouts (US, JIS, UK, DE, FR, ES, IT, SE, BR, RU, KR, TH, AR, TW, Dvorak) and selects the matching UI language on first launch.
-- **17 World Layouts**: Auto (US <-> JIS), Japanese (JIS), US, UK, German (QWERTZ), French (AZERTY), Spanish, Italian, Swedish/Finnish, Portuguese (BR), Russian, Korean (2-Set), Thai (Kedmanee), Arabic (101), Chinese (Zhuyin / Cangjie), Dvorak, and Colemak.
-- **Native Windows 10/11 Theme**: Win32 native tray menu and DWM dark/light title bars automatically match your OS theme.
+- **おすすめ**: `KeyLayoutEmulator-portable.zip` をダウンロード・解凍し、`KeyLayoutEmulator.exe` を実行してください（ブラウザで開ける 13 言語版 `README.html` とメモ帳用 `README.txt` を同梱）。
+- **初回起動時の注意**: 未署名アプリのため Windows SmartScreen の警告が出た場合は、「詳細情報」→「実行」をクリックしてください。
